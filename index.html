@@ -3,14 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>MiniJuego de Corazones</title>
+  <title>Corazones de Alma</title>
   <style>
+    :root{
+      /* Tamaño responsive del corazón */
+      --heart-size: clamp(40px, 8vmin, 80px);
+      /* Ancho máximo de la imagen sorpresa */
+      --surprise-max-w: min(90vw, 720px);
+    }
+
     body {
       margin: 0;
       padding: 0;
-      font-family: 'Comic Sans MS', cursive;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; /* fuente común desktop/móvil */
       background: linear-gradient(135deg, #ffe6f0, #e0f7fa);
       overflow: hidden;
+      min-height: 100dvh; /* mejor comportamiento en móviles */
     }
 
     #start-menu {
@@ -19,57 +27,64 @@
       left: 50%;
       transform: translate(-50%, -50%);
       background: white;
-      padding: 20px;
+      padding: clamp(16px, 4vmin, 28px);
       border-radius: 20px;
       box-shadow: 0 0 20px rgba(255, 182, 193, 0.6);
       text-align: center;
       z-index: 1001;
+      width: min(92vw, 520px);
     }
 
     #start-menu h1 {
       color: #d6336c;
+      font-size: clamp(20px, 5.5vw, 32px);
+      margin: 0 0 8px;
+      line-height: 1.2;
     }
 
     .difficulty-btn, #restart-btn {
-        padding: 10px 20px;
-        margin: 10px;
+        padding: clamp(8px, 2.2vmin, 12px) clamp(12px, 4vmin, 20px);
+        margin: clamp(6px, 1.6vmin, 10px);
         border: none;
         border-radius: 10px;
         background-color: #ffb3c6;
-        font-size: 16px;
+        font-size: clamp(14px, 3.5vw, 16px);
         cursor: pointer;
         transition: transform 0.2s;
-        font-family: 'Comic Sans MS', cursive; /* Fuente */
-        color: #ffffff; /* Color del texto (puede ser otro) */
-        font-weight: bold; /* Opcional: hace la letra más fuerte */
+        font-family: inherit; /* usa la fuente común */
+        color: #ffffff;
+        font-weight: 700;
     }
 
     .difficulty-btn:hover, #restart-btn:hover {
-      transform: scale(1.1);
+      transform: scale(1.08);
     }
 
     #game-container {
       width: 100vw;
-      height: 100vh;
+      height: 100dvh; /* ocupa la altura visual real en móviles */
       position: relative;
       display: none;
     }
 
     #heart-counter {
       position: absolute;
-      top: 20px;
-      left: 20px;
-      font-size: 24px;
+      top: clamp(10px, 3vmin, 20px);
+      left: clamp(10px, 3vmin, 20px);
+      font-size: clamp(16px, 4.8vw, 24px);
       color: #d6336c;
       z-index: 10;
+      user-select: none;
+      text-shadow: 0 1px 0 #fff;
     }
 
     .heart {
       position: absolute;
-      width: 80px;
-      height: 80px;
+      width: var(--heart-size);
+      height: var(--heart-size);
       background: url('corazon.png') no-repeat center/contain;
       cursor: pointer;
+      touch-action: manipulation;
     }
 
     #surprise {
@@ -81,12 +96,18 @@
       z-index: 1000;
       text-align: center;
       animation: pop 1s ease-out forwards;
+      width: 100%;
+      max-width: var(--surprise-max-w);
+      padding: 0 2vw;
     }
 
     #surprise img {
-      width: 700px;
+      width: 100%;
+      max-height: 80dvh;
+      height: auto;
       border-radius: 15px;
       box-shadow: 0 0 20px #ffb3c6;
+      object-fit: contain;
     }
 
     @keyframes pop {
@@ -98,8 +119,8 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100dvh;
       pointer-events: none;
       z-index: 999;
     }
@@ -107,7 +128,7 @@
 </head>
 <body>
   <div id="start-menu">
-    <h1>💖 Atrapa los 23 Corazones 💖</h1>
+    <h1>Atrapa los 23 Corazones</h1>
     <p>Elegí la dificultad:</p>
     <button class="difficulty-btn" onclick="startGame('facil')">Fácil</button>
     <button class="difficulty-btn" onclick="startGame('media')">Media</button>
@@ -126,7 +147,7 @@
 
   <canvas id="confetti-canvas"></canvas>
 
-  <!-- 🎵 Audio elements -->
+  <!-- 🎵 Audio elements (sin cambios funcionales) -->
   <audio id="click-sound" src="seleccion.mp3" preload="auto"></audio>
   <audio id="win-sound" src="genia.mp3" preload="auto"></audio>
 
@@ -147,32 +168,31 @@
     let heartInterval = null;
 
     function startGame(difficulty) {
-  startMenu.style.display = "none";
-  gameContainer.style.display = "block";
-  caught = 0;
-  hearts = [];
+      startMenu.style.display = "none";
+      gameContainer.style.display = "block";
+      caught = 0;
+      hearts = [];
 
-  // Eliminamos corazones anteriores sin tocar el contador
-  const oldHearts = gameContainer.querySelectorAll(".heart");
-  oldHearts.forEach(h => h.remove());
-  counterDisplay.textContent = `❤️ 0 / ${goal}`;
+      // Eliminar corazones anteriores
+      const oldHearts = gameContainer.querySelectorAll(".heart");
+      oldHearts.forEach(h => h.remove());
+      counterDisplay.textContent = `❤️ 0 / ${goal}`;
 
-  if (difficulty === "facil") {
-    speed = 1;
-    numHearts = 25;
-  } else if (difficulty === "media") {
-    speed = 2;
-    numHearts = 30;
-  } else if (difficulty === "dificil") {
-    speed = 3;
-    numHearts = 40;
-  }
+      if (difficulty === "facil") {
+        speed = 1;
+        numHearts = 25;
+      } else if (difficulty === "media") {
+        speed = 2;
+        numHearts = 30;
+      } else if (difficulty === "dificil") {
+        speed = 3;
+        numHearts = 40;
+      }
 
-  createHearts(numHearts);
-  if (heartInterval) clearInterval(heartInterval);
-  heartInterval = animateHearts();
-}
-
+      createHearts(numHearts);
+      if (heartInterval) clearInterval(heartInterval);
+      heartInterval = animateHearts();
+    }
 
     function createHearts(quantity) {
       for (let i = 0; i < quantity; i++) {
@@ -186,9 +206,7 @@
 
         heart.addEventListener("click", () => {
           if (!heart.classList.contains("clicked")) {
-            clickSound.currentTime = 0;
-            clickSound.play();
-
+            try { clickSound.currentTime = 0; clickSound.play(); } catch(e){}
             heart.classList.add("clicked");
             heart.remove();
             caught++;
@@ -213,11 +231,15 @@
             let dx = parseFloat(heart.dataset.dx);
             let dy = parseFloat(heart.dataset.dy);
 
-            if (x + dx < 0 || x + dx > window.innerWidth - 80) {
+            // *** Adaptación: usar tamaño real del corazón (responsive) ***
+            const w = heart.offsetWidth;
+            const h = heart.offsetHeight;
+
+            if (x + dx < 0 || x + dx > window.innerWidth - w) {
               dx = -dx;
               heart.dataset.dx = dx;
             }
-            if (y + dy < 0 || y + dy > window.innerHeight - 80) {
+            if (y + dy < 0 || y + dy > window.innerHeight - h) {
               dy = -dy;
               heart.dataset.dy = dy;
             }
@@ -230,7 +252,7 @@
     }
 
     function triggerSurprise() {
-      winSound.play();
+      try { winSound.currentTime = 0; winSound.play(); } catch(e){}
       surprise.style.display = "block";
       launchConfetti();
     }
@@ -244,21 +266,25 @@
       gameContainer.style.display = "none";
       startMenu.style.display = "block";
 
-       if (confettiInterval) {
+      if (confettiInterval) {
         clearInterval(confettiInterval);
         confettiInterval = null;
-
         const canvas = document.getElementById('confetti-canvas');
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-  }
+      }
     }
 
     function launchConfetti() {
       const canvas = document.getElementById('confetti-canvas');
       const ctx = canvas.getContext('2d');
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+
+      function resizeCanvas(){
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
 
       const confetti = Array.from({ length: 150 }, () => ({
         x: Math.random() * canvas.width,
